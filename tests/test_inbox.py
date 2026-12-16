@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.inbox import main
+from scripts.inbox import aehnliche, main
 
 
 class InboxTest(unittest.TestCase):
@@ -37,6 +37,11 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(text.count("## Aus der Inbox"), 1)
         self.assertTrue(text.endswith("## Danach\n\n- bleibt\n"))
         self.assertEqual(list((self.repo / "inbox").iterdir()), [])
+
+    def test_similar_finds_short_terms(self):
+        self.ziel.write_text("Linux mit CachyOS/KDE und der Rest\n", encoding="utf-8")
+        self.assertEqual(len(aehnliche(self.repo, "Nutzt CachyOS mit KDE Plasma.")), 1)
+        self.assertEqual(aehnliche(self.repo, "Der Hund und die Katze mit dem Ball"), [])
 
     def test_rejects_foreign_target_and_ambiguous_id(self):
         self.eintrag("a1", "x")

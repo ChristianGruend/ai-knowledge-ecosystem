@@ -50,13 +50,23 @@ def freigegeben(repo: Path) -> set[str]:
     return {p.relative_to(repo).as_posix() for m in muster for p in repo.glob(m)}
 
 
+# Häufige Füllwörter würden sonst jede Zeile „ähnlich“ machen
+FUELLWORT = set("der die das den dem des ein eine und oder mit auf für von ist sind nicht auch bei als aus nur wird "
+                "the and for with not are from".split())
+
+
+def woerter(text: str) -> set[str]:
+    # ab drei Zeichen, sonst fallen Begriffe wie KDE, AMD oder MCP weg
+    return set(re.findall(r"\w{3,}", text.casefold())) - FUELLWORT
+
+
 def aehnliche(repo: Path, text: str, limit: int = 3) -> list[str]:
     """Vorhandene Zeilen mit vielen gemeinsamen Wörtern – Hinweis auf Doppeltes oder Widerspruch."""
-    worte = set(re.findall(r"\w{4,}", text.casefold()))
+    worte = woerter(text)
     funde = []
     for name in ziele(repo):
         for nr, zeile in enumerate((repo / name).read_text(encoding="utf-8").splitlines(), 1):
-            gleich = len(worte & set(re.findall(r"\w{4,}", zeile.casefold())))
+            gleich = len(worte & woerter(zeile))
             if gleich >= 2:
                 funde.append((-gleich, name, nr, zeile.strip()))
     return [f"{name}:{nr}: {zeile}" for _, name, nr, zeile in sorted(funde)[:limit]]
