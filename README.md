@@ -4,9 +4,9 @@
 
 ## BrainStash: Raus aus dem Kopf, rein in den Stash
 
-Persönliches, Arbeit, Rechtliches, Daten: Vieles belegt den Kopf, nur damit man es nicht
-vergisst. Hier liegt es stattdessen in einfachen Textdateien, die deine KI mitliest. So wird
-im Kopf Platz für anderes. Die Dateien gehören dir und bleiben lesbar, auch wenn du den
+Bürokratie, Termine, Verträge, Briefe: Vieles kostet Zeit und Platz im Kopf, obwohl man es
+nicht möchte. Hier liegt das Wissen dazu in einfachen Textdateien, die deine KI mitliest. So
+wird im Kopf Platz für anderes. Die Dateien gehören dir und bleiben lesbar, auch wenn du den
 Anbieter wechselst.
 
 **Ein Beispiel** (erfunden, zur Veranschaulichung): „Was stand in dem Schreiben, und bis
