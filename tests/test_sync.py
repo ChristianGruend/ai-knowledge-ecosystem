@@ -88,6 +88,13 @@ class SyncTestCase(unittest.TestCase):
         self.assertIn("memory/eine.md", self.git(self.repo, "show", "--name-only", "--format=", "HEAD"))
         self.assertIn("Gepusht", self.log_text())
 
+    def test_a2_empty_inbox_does_not_break_commit(self):
+        (self.repo / "inbox").mkdir()
+        (self.repo / "memory" / "eine.md").write_text("# eine\nmit leerer inbox\n")
+        r = self.run_sync()
+        self.assertEqual(r.returncode, 0, self.log_text())
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.remote_head())
+
     def test_b_remote_unreachable(self):
         self.git(self.repo, "remote", "set-url", "origin", str(self.tmp / "gibt-es-nicht.git"))
         before = self.git(self.repo, "rev-parse", "HEAD")

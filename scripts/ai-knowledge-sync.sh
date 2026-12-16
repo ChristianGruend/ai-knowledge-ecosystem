@@ -170,9 +170,9 @@ if [ "$DRY_RUN" = 0 ] && [ -f scripts/pipeline.py ] && [ -f config.json ]; then
         || log "WARN: Prompts nicht neu erzeugt – siehe Log."
 fi
 
-# Nur vorhandene Ordner an git übergeben (frische Kopie: Spiegel existieren evtl. noch nicht)
+# Nur Ordner mit Dateien an git übergeben: ein leerer Ordner (z. B. inbox/) bricht "git commit" ab (frische Kopie: Spiegel existieren evtl. noch nicht)
 SYNC_PATHS=()
-for d in memory claude-memories hermes-memories inbox; do [ -d "$d" ] && SYNC_PATHS+=("$d/"); done
+for d in memory claude-memories hermes-memories inbox; do [ -n "$(git ls-files -co --exclude-standard -- "$d")" ] && SYNC_PATHS+=("$d/"); done
 # prompts/ nur, wo sie versioniert werden (im öffentlichen Template sind sie ignoriert)
 if [ -d prompts ] && ! git check-ignore -q prompts/claude_project.md; then SYNC_PATHS+=("prompts/"); fi
 if [ ${#SYNC_PATHS[@]} -eq 0 ]; then
