@@ -156,7 +156,7 @@ with the rest.
 
 ```bash
 python -m scripts.pipeline                     # uses config.json
-python -m scripts.pipeline config. local.json   # your own config
+python -m scripts.pipeline config.local.json   # your own config
 ```
 
 Run it as often as you like. Imports land in `knowledge-base/_imports/`, one file per
