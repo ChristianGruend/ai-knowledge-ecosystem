@@ -2,25 +2,28 @@
 
 **Deutsch** · [English below](#the-problem-i-had)
 
-## BrainStash: Eure KI soll euren Betrieb kennen
+## BrainStash: Raus aus dem Kopf, rein in den Stash
 
-Jeder neue Chat fängt bei null an. Wer ihr seid, wie ihr arbeitet, wie ein Angebot klingen
-soll: Das erklärt man wieder und wieder. Hier steht es einmal in einfachen Textdateien, und
-die KI liest sie mit. Die Dateien gehören euch und bleiben lesbar, auch wenn ihr den
-Anbieter wechselt.
+Persönliches, Arbeit, Rechtliches, Daten: Vieles belegt den Kopf, nur damit man es nicht
+vergisst. Hier liegt es stattdessen in einfachen Textdateien, die deine KI mitliest. So wird
+im Kopf Platz für anderes. Die Dateien gehören dir und bleiben lesbar, auch wenn du den
+Anbieter wechselst.
 
-**Ein Beispiel** (erfunden, zur Veranschaulichung): „Schreib der Kundin, dass sich der
-Termin verschiebt.“
+**Ein Beispiel** (erfunden, zur Veranschaulichung): „Was stand in dem Schreiben, und bis
+wann muss ich antworten?“
 
-| Ohne Gedächtnis | Mit Gedächtnis |
+| Ohne Stash | Mit Stash |
 |---|---|
-| Fragt nach Anrede, Ton und Firma oder rät. Heraus kommt ein Standardbrief. | Weiß, dass ihr duzt, kurz schreibt und immer einen Ersatztermin anbietet. |
+| Ordner suchen, Brief abtippen, der KI den ganzen Fall erklären. | Die KI findet den Vorgang, nennt die Frist aus deiner Ablage und entwirft die Antwort. |
 
 Das hier ist mein eigenes Setup ohne die persönlichen Teile. Ich nutze die Memory-Module
-täglich. Ihr könnt es kostenlos selbst nachbauen (MIT-Lizenz, Anleitung unten).
+täglich. Du kannst es kostenlos selbst nachbauen (MIT-Lizenz, Anleitung unten).
 
-**Ihr wollt Hilfe beim Einrichten?** Für Handwerk, kleine Betriebe, soziale Träger und
-Vereine: Schreibt mir über ein
+Was die KI aus den Dateien liest, geht an ihren Anbieter. Überlege bei sensiblen Daten
+vorher, was hineingehört. Rechtsberatung ist das nicht.
+
+**Du willst Hilfe beim Einrichten?** Ob privat, Betrieb, Verein oder sozialer Träger:
+Schreib mir über ein
 [Issue](https://github.com/ChristianGruend/ai-knowledge-ecosystem/issues/new) mit dem
 Stichwort „Einrichtung“. Issues sind öffentlich, also bitte keine vertraulichen Angaben.
 
