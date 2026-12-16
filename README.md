@@ -1,5 +1,31 @@
 # AI Knowledge Ecosystem
 
+**Deutsch** · [English below](#the-problem-i-had)
+
+## BrainStash: Eure KI soll euren Betrieb kennen
+
+Jeder neue Chat fängt bei null an. Wer ihr seid, wie ihr arbeitet, wie ein Angebot klingen
+soll: Das erklärt man wieder und wieder. Hier steht es einmal in einfachen Textdateien, und
+die KI liest sie mit. Die Dateien gehören euch und bleiben lesbar, auch wenn ihr den
+Anbieter wechselt.
+
+**Ein Beispiel** (erfunden, zur Veranschaulichung): „Schreib der Kundin, dass sich der
+Termin verschiebt.“
+
+| Ohne Gedächtnis | Mit Gedächtnis |
+|---|---|
+| Fragt nach Anrede, Ton und Firma oder rät. Heraus kommt ein Standardbrief. | Weiß, dass ihr duzt, kurz schreibt und immer einen Ersatztermin anbietet. |
+
+Das hier ist mein eigenes Setup ohne die persönlichen Teile. Ich nutze die Memory-Module
+täglich. Ihr könnt es kostenlos selbst nachbauen (MIT-Lizenz, Anleitung unten).
+
+**Ihr wollt Hilfe beim Einrichten?** Für Handwerk, kleine Betriebe, soziale Träger und
+Vereine: Schreibt mir über ein
+[Issue](https://github.com/ChristianGruend/ai-knowledge-ecosystem/issues/new) mit dem
+Stichwort „Einrichtung“. Issues sind öffentlich, also bitte keine vertraulichen Angaben.
+
+---
+
 My attempt at building a second brain that all my AIs share — Claude, ChatGPT, Gemini,
 Mistral, Copilot.
 
@@ -60,7 +86,7 @@ clean those up by hand.
 > wants to steal an idea from it. It grows on the side, it changes whenever I find
 > something better, and it's exactly as finished as I need it to be.
 >
-> No support, no guarantees, no roadmap. If you rebuild it: read the code before you run
+> The free template comes without support, guarantees or roadmap. If you rebuild it: read the code before you run
 > it. It's shaped around my day, not yours. Issues are welcome, but I can't promise I'll
 > get to them.
 
@@ -130,7 +156,7 @@ with the rest.
 
 ```bash
 python -m scripts.pipeline                     # uses config.json
-python -m scripts.pipeline config.local.json   # your own config
+python -m scripts.pipeline config. local.json   # your own config
 ```
 
 Run it as often as you like. Imports land in `knowledge-base/_imports/`, one file per
