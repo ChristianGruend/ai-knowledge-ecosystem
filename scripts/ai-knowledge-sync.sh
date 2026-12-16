@@ -166,7 +166,7 @@ fi
 
 # Nur vorhandene Ordner an git übergeben (frische Kopie: Spiegel existieren evtl. noch nicht)
 SYNC_PATHS=()
-for d in memory claude-memories hermes-memories; do [ -d "$d" ] && SYNC_PATHS+=("$d/"); done
+for d in memory claude-memories hermes-memories inbox; do [ -d "$d" ] && SYNC_PATHS+=("$d/"); done
 if [ ${#SYNC_PATHS[@]} -eq 0 ]; then
     log "WARN: Keine Sync-Pfade vorhanden – nichts zu tun."
     exit 0

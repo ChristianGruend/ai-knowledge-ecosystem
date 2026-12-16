@@ -50,7 +50,7 @@ This is the part I actually use daily.
 pulls the knowledge out, drops duplicates, sorts it into categories, and spits out
 ready-made system prompts. Those go into each platform's instructions field.
 
-**3. The MCP server** (new) — a small read-only server over the same Markdown files, so
+**3. The MCP server** (new) — a small server over the same Markdown files, so
 an AI can fetch what it needs *while you're talking to it*, instead of carrying a pasted
 prompt that's already out of date. You decide file by file what it may see.
 
@@ -72,11 +72,11 @@ one history.
 | Memory modules + symlink | runs every day, easily the most useful piece |
 | Memory sync (timer + file watcher) | runs on my machines; needs Linux with systemd |
 | Lint for memory files | size limits, stale date headers, dead paths, leaked tokens |
-| MCP server, read-only | **first step**: tested with Claude Code and Hermes, local (stdio) only |
+| MCP server, read-only | reading tested with Claude Code and Hermes; local (stdio) only |
 | Pipeline (exports → prompts) | works, but the categorising is dumb keyword matching |
 | Deduplication | exact matches only, no model behind it |
 | Hermes dashboard tab | optional plugin, not covered by the tests |
-| AIs writing back through MCP | not built yet |
+| AIs writing back through MCP | new: into an inbox only, protocol test only; reviewing it is still manual |
 | Web apps (claude.ai, ChatGPT, Gemini …) | still the generated prompts; the MCP server can't reach them yet |
 
 Still unsolved: contradictions. If an old chat says one thing and a newer one says the
@@ -196,8 +196,14 @@ missing, the run stops instead of quietly building a thinner prompt.
 
 ## The MCP server
 
-One source (your Markdown files in git), read live by whatever speaks MCP. Three tools:
-`list_memory`, `get_memory`, `search_memory`. Nothing can be written.
+One source (your Markdown files in git), read live by whatever speaks MCP. Four tools:
+`list_memory`, `get_memory`, `search_memory` (hits come with their section and the file's
+"Stand" date) and `remember`.
+
+**Writing goes into `inbox/` only:** one fact per file, with date and source (self-reported
+by the AI). Entries are not readable through the server and don't reach any prompt until
+you move them into your memory files yourself. Obvious credentials are rejected. The sync
+commits the inbox to your private copy.
 
 **Allowlist, not blocklist:** only what `mcp-server/freigabe.json` names is visible.
 Everything else — including new files — is locked until you add it. Shipped default:
@@ -278,7 +284,7 @@ ai-knowledge-ecosystem/
 │
 ├── systemd/                 # timer, file watcher and services for the sync
 │
-├── mcp-server/              # read-only MCP server + allowlist (freigabe.json)
+├── mcp-server/              # MCP server + allowlist (freigabe.json)
 ├── hermes-plugin/           # optional Hermes dashboard tab "Memory"
 ├── claude-sync/             # carry settings + auto-memory to another machine
 │   ├── README.md
@@ -328,8 +334,7 @@ Paths assume the copy lives in `~/Projekte/ai-knowledge-data`. Elsewhere: set
 
 ## Where this could go — open questions
 
-- **Writing back:** AIs drop new facts into an inbox with date, model and chat as source.
-  Who decides what becomes "true"?
+- **The inbox:** AIs can drop facts into it. Who decides what becomes "true"?
 - **Contradictions:** can a model propose a diff that you only confirm — and how much
   confirming will anyone really do?
 - **Vendor memory:** I know of no official way to read what ChatGPT or Claude's apps

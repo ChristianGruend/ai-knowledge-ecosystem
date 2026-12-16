@@ -1,6 +1,7 @@
 """Prüft den Server über das echte MCP-Protokoll."""
 import asyncio
 import sys
+import uuid
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
@@ -24,6 +25,16 @@ async def main():
                 assert (await s.call_tool("get_memory", {"name": versuch})).isError, versuch
         funde = (await s.call_tool("search_memory", {"query": "a e"})).content
         assert all(f.text.split(":", 1)[0] in namen for f in funde), "Suche liefert gesperrte Dateien"
+        # Schreiben: Ungültiges wird abgelehnt, ohne eine Datei anzulegen
+        for text in ("", "x" * 2000, "Passwort: geheim123"):
+            assert (await s.call_tool("remember", {"text": text, "source": "test"})).isError, text[:20]
+        marke = f"Testeintrag {uuid.uuid4()}"
+        antwort = await s.call_tool("remember", {"text": marke, "source": "../../test"})
+        assert not antwort.isError
+        neu = [p for p in (repo / "inbox").glob("*.md") if marke in p.read_text(encoding="utf-8")]
+        assert len(neu) == 1
+        neu[0].unlink()
+        assert not (await s.call_tool("search_memory", {"query": marke.split()[1]})).content
     print("OK")
 
 

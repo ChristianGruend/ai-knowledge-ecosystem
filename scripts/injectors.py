@@ -16,7 +16,10 @@ TARGETS = {'claude': ('claude_project.md', 200000),
 
 def _body(content):
     # Strip only actual leading frontmatter, never an arbitrary horizontal rule.
-    return re.sub(r'\A---\r?\n.*?\r?\n---(?:\r?\n|$)', '', content, count=1, flags=re.S).strip()
+    content = re.sub(r'\A---\r?\n.*?\r?\n---(?:\r?\n|$)', '', content, count=1, flags=re.S)
+    # Editor comments cost prompt budget; the "Stand:" date stays, models need it.
+    content = re.sub(r'<!--(?!\s*Stand:).*?-->[ \t]*\n?', '', content, flags=re.S)
+    return content.strip()
 
 
 def _sections(knowledge_dir, memory_files=(), exclude_keywords=()):
