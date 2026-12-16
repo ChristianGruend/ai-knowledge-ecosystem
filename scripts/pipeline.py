@@ -41,6 +41,8 @@ def run(config_path: str = "config.json"):
     config["output_dir"] = resolve(config.get("output_dir", "knowledge-base"))
     config["prompts_dir"] = resolve(config.get("prompts_dir", "prompts"))
     config["memory_files"] = [resolve(path) for path in config.get("memory_files", [])]
+    if config.get("freigabe"):
+        config["freigabe"] = resolve(config["freigabe"])
     for path in config["memory_files"]:
         if not Path(path).is_file():
             raise FileNotFoundError(f"Konfigurierte Memory-Datei fehlt: {path}")

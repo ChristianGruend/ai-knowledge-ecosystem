@@ -223,7 +223,11 @@ hermes mcp add memory-repo --command ~/.local/share/memory-mcp/venv/bin/python -
 
 Then start a new session and ask: *"Search memory-repo for the tech stack I work with."*
 
-The allowlist only limits this server. A coding agent with file access can still open
+The same list can guard the generated prompts: add `"freigabe": "mcp-server/freigabe.json"`
+to `config.json` and nothing outside it gets into `prompts/`. Off by default, because it
+also shuts out unreviewed imports.
+
+The allowlist only limits this server and, if enabled, the prompts. A coding agent with file access can still open
 the files directly, and whatever it reads goes to that model's provider.
 
 ---

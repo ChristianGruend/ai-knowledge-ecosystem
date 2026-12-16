@@ -1,4 +1,5 @@
 """Generate deterministic prompts from explicitly selected memory and knowledge."""
+import json
 import re
 from pathlib import Path
 from scripts.storage import write_if_changed
@@ -22,7 +23,7 @@ def _body(content):
     return content.strip()
 
 
-def _sections(knowledge_dir, memory_files=(), exclude_keywords=()):
+def _sections(knowledge_dir, memory_files=(), exclude_keywords=(), allowed=None):
     paths = []
     # Explicit order is priority. No recursive loading of private profiles/mirrors.
     for filename in memory_files:
@@ -33,6 +34,9 @@ def _sections(knowledge_dir, memory_files=(), exclude_keywords=()):
     base = Path(knowledge_dir)
     if base.exists():
         paths.extend(sorted(base.rglob('*.md')))
+    # With an allowlist, nothing outside of it reaches a prompt, not even memory_files.
+    if allowed is not None:
+        paths = [path for path in paths if path.resolve() in allowed]
     sections, seen, reported = [], set(), set()
     memory_paths = {Path(filename) for filename in memory_files}
     for path in paths:
@@ -74,8 +78,17 @@ def _budget(sections, max_chars):
     return result.rstrip() + NOTICE
 
 
+def _allowed(filename):
+    """Files named by the MCP allowlist; a missing or broken list stops the run."""
+    path = Path(filename).resolve()
+    patterns = json.loads(path.read_text(encoding='utf-8'))['freigegeben']
+    root = path.parent.parent
+    return {match.resolve() for pattern in patterns for match in root.glob(pattern)}
+
+
 def generate_all_prompts(knowledge_dir, prompts_dir, config):
-    sections = _sections(knowledge_dir, config.get('memory_files', []), config.get('exclude_keywords', []))
+    allowed = _allowed(config['freigabe']) if config.get('freigabe') else None
+    sections = _sections(knowledge_dir, config.get('memory_files', []), config.get('exclude_keywords', []), allowed)
     if not sections:
         print('  Kein Wissen vorhanden; bestehende Prompts bleiben unverändert.')
         return
