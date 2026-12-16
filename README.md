@@ -319,7 +319,7 @@ only makes sense in the private copy.
 
 Keeps the private copy current without thinking about it: pull → mirror
 `~/.claude/projects/*/memory/` into `claude-memories/<host>/` (Hermes memories into
-`hermes-memories/<host>/`, if present) → lint → commit + push. It runs every 15 minutes
+`hermes-memories/<host>/`, if present) → regenerate the prompts → lint → commit + push. It runs every 15 minutes
 and shortly after a change.
 
 ```bash

@@ -164,9 +164,17 @@ else
     "$PY" "$HELPER" --repo "$REPO_DIR" mirror --host "$HOST" >> "$LOG_FILE" 2>&1
 fi
 
+# --- 3b. Prompts neu erzeugen (schreibt nur bei geändertem Inhalt; Fehler brechen den Sync nicht ab) ---
+if [ "$DRY_RUN" = 0 ] && [ -f scripts/pipeline.py ] && [ -f config.json ]; then
+    PYTHONDONTWRITEBYTECODE=1 "$PY" -m scripts.pipeline --prompts-only >> "$LOG_FILE" 2>&1 \
+        || log "WARN: Prompts nicht neu erzeugt – siehe Log."
+fi
+
 # Nur vorhandene Ordner an git übergeben (frische Kopie: Spiegel existieren evtl. noch nicht)
 SYNC_PATHS=()
 for d in memory claude-memories hermes-memories inbox; do [ -d "$d" ] && SYNC_PATHS+=("$d/"); done
+# prompts/ nur, wo sie versioniert werden (im öffentlichen Template sind sie ignoriert)
+if [ -d prompts ] && ! git check-ignore -q prompts/claude_project.md; then SYNC_PATHS+=("prompts/"); fi
 if [ ${#SYNC_PATHS[@]} -eq 0 ]; then
     log "WARN: Keine Sync-Pfade vorhanden – nichts zu tun."
     exit 0

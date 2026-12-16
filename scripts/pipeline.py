@@ -25,7 +25,7 @@ from scripts.deduplicate import deduplicate
 from scripts.injectors import generate_all_prompts
 
 
-def run(config_path: str = "config.json"):
+def run(config_path: str = "config.json", prompts_only: bool = False):
     print("\n🚀 AI Knowledge Ecosystem Pipeline")
     print("=" * 45)
 
@@ -46,6 +46,10 @@ def run(config_path: str = "config.json"):
     for path in config["memory_files"]:
         if not Path(path).is_file():
             raise FileNotFoundError(f"Konfigurierte Memory-Datei fehlt: {path}")
+
+    if prompts_only:
+        generate_all_prompts(config["output_dir"], config["prompts_dir"], config)
+        return
 
     # ── SCHRITT 1: Extraktion ──────────────────────
     print("\n📥 Schritt 1: Extraktion")
@@ -103,4 +107,7 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Exporte normalisieren und System-Prompts erzeugen.")
     parser.add_argument("config", nargs="?", default="config.json", help="Pfad zur Config (Standard: config.json)")
-    run(parser.parse_args().config)
+    parser.add_argument("--prompts-only", action="store_true",
+                        help="nur Prompts aus vorhandenem Wissen neu erzeugen, keine Exports lesen")
+    args = parser.parse_args()
+    run(args.config, args.prompts_only)
