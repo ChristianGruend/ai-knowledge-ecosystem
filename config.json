@@ -1,27 +1,58 @@
 {
   "exports": {
-    "claude":   "exports/claude_memory.json",
-    "chatgpt":  "exports/chatgpt_memory.json",
-    "gemini":   "exports/gemini_takeout.html",
-    "mistral":  "exports/mistral_memory.json",
-    "copilot":  "exports/copilot_memory.json"
+    "claude": "exports/claude_memory.json",
+    "chatgpt": "exports/chatgpt_memory.json",
+    "gemini": "exports/gemini_takeout.html",
+    "mistral": "exports/mistral_memory.json",
+    "copilot": "exports/copilot_memory.json"
   },
   "output_dir": "knowledge-base",
   "prompts_dir": "prompts",
   "deduplicate": true,
   "max_prompt_chars": {
-    "claude":   200000,
-    "chatgpt":  8000,
-    "gemini":   50000,
-    "mistral":  32000,
-    "copilot":  32000
+    "claude": 200000,
+    "chatgpt": 8000,
+    "gemini": 50000,
+    "mistral": 32000,
+    "copilot": 32000
   },
-  "exclude_keywords": [],
+  "exclude_keywords": [
+    "Passwort",
+    "Passwörter",
+    "Password"
+  ],
   "categories": {
-    "personal":  ["ich", "mein", "meine", "name", "wohne", "alter", "hobby"],
-    "technical": ["code", "api", "python", "software", "dev", "git", "server"],
-    "business":  ["projekt", "kunde", "firma", "business", "auftrag", "meeting"],
-    "creative":  ["design", "art", "musik", "schreiben", "video", "foto"]
+    "personal": [
+      "name",
+      "wohne",
+      "alter",
+      "hobby"
+    ],
+    "technical": [
+      "code",
+      "api",
+      "python",
+      "software",
+      "dev",
+      "git",
+      "server"
+    ],
+    "business": [
+      "projekt",
+      "kunde",
+      "firma",
+      "business",
+      "auftrag",
+      "meeting"
+    ],
+    "creative": [
+      "design",
+      "art",
+      "musik",
+      "schreiben",
+      "video",
+      "foto"
+    ]
   },
   "memory_files": [
     "memory/CORE_IDENTITY.md",

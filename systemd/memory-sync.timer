@@ -1,9 +1,10 @@
 [Unit]
-Description=AI Knowledge Memory Sync — 3x taeglich (nachts + morgens + abends)
+Description=AI Knowledge Memory Sync — alle 15 Minuten
 
 [Timer]
-OnCalendar=*-*-* 03,09,21:00:00
+OnCalendar=*:0/15
 Persistent=true
+RandomizedDelaySec=1min
 
 [Install]
 WantedBy=timers.target

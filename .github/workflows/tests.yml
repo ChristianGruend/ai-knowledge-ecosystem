@@ -1,15 +1,24 @@
 name: Pipeline Tests
 on:
+  # Nur bei Code-Änderungen: Auto-Sync-Pushes (memory/, *-memories/) laufen bis zu 96x am Tag
   push:
+    paths: &code
+      - "scripts/**"
+      - "tests/**"
+      - "hermes-plugin/**"
+      - "config.json"
+      - "requirements.txt"
+      - ".github/workflows/**"
   pull_request:
+    paths: *code
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Regression tests (synthetic data, no API credentials)

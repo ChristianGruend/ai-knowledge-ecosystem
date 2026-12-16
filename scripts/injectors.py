@@ -30,12 +30,20 @@ def _sections(knowledge_dir, memory_files=(), exclude_keywords=()):
     base = Path(knowledge_dir)
     if base.exists():
         paths.extend(sorted(base.rglob('*.md')))
-    sections, seen = [], set()
+    sections, seen, reported = [], set(), set()
+    memory_paths = {Path(filename) for filename in memory_files}
     for path in paths:
         body = _body(path.read_text(encoding='utf-8'))
         if not body or body in seen:
             continue
         if any(word.casefold() in body.casefold() for word in exclude_keywords if word):
+            # Report the source only, never the keyword or the excluded text.
+            if str(path) not in reported:
+                reported.add(str(path))
+                if path in memory_paths:
+                    print(f'  WARNUNG: Memory-Datei {path} wegen Sperrbegriff komplett ausgelassen')
+                else:
+                    print(f'  Ausgelassen (Sperrbegriff): {path}')
             continue
         seen.add(body)
         sections.append(f'## {path.name}\n\n{body}')

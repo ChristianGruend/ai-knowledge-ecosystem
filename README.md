@@ -11,7 +11,7 @@ be talked to. Type it again. And again. On five different platforms.
 So I stopped typing it into chats and started keeping it in one place instead — then
 feeding that one place into everything.
 
-Two parts, and they work independently:
+Three parts, and they work independently:
 
 **1. The memory modules** — hand-written Markdown in `memory/`, read by Claude Code on
 every start. One symlink (`~/.claude/CLAUDE.md` → `memory/CLAUDE.md`) does the whole job.
@@ -20,6 +20,14 @@ This is the part I actually use daily.
 **2. The pipeline** — I export my chat history from the AIs, a Python script reads it,
 pulls the knowledge out, drops duplicates, sorts it into categories, and spits out
 ready-made system prompts. Those go into each platform's instructions field.
+
+**3. The MCP server** (new) — a small read-only server over the same Markdown files, so
+an AI can fetch what it needs *while you're talking to it*, instead of carrying a pasted
+prompt that's already out of date. You decide file by file what it may see.
+
+On top of that sits a **sync**: a timer that mirrors what Claude Code and Hermes remember
+on their own into your private repo, checks it and pushes it — so several machines feed
+one history.
 
 **When it works:** whichever AI I open already knows the story.
 
@@ -33,15 +41,14 @@ ready-made system prompts. Those go into each platform's instructions field.
 | Part | State |
 |---|---|
 | Memory modules + symlink | runs every day, easily the most useful piece |
+| Memory sync (timer + file watcher) | runs on my machines; needs Linux with systemd |
+| Lint for memory files | size limits, stale date headers, dead paths, leaked tokens |
+| MCP server, read-only | **first step**: tested with Claude Code and Hermes, local (stdio) only |
 | Pipeline (exports → prompts) | works, but the categorising is dumb keyword matching |
 | Deduplication | exact matches only, no model behind it |
-| Import history | append-only — nothing gets deleted or overwritten anymore |
-| Tests | 15 unit tests, `python -m unittest discover -s tests` |
-| GitHub Actions workflow | set up, rarely needed in practice |
-| `claude-sync/` | grew out of "I need this on the other machine too" |
-
-Fixed since the first version: the pipeline used to rewrite `knowledge-base/` from
-scratch on every run. Now imports only ever get added, and hand edits survive.
+| Hermes dashboard tab | optional plugin, not covered by the tests |
+| AIs writing back through MCP | not built yet |
+| Web apps (claude.ai, ChatGPT, Gemini …) | still the generated prompts; the MCP server can't reach them yet |
 
 Still unsolved: contradictions. If an old chat says one thing and a newer one says the
 opposite, both land in the knowledge base. Nothing resolves that automatically — I
@@ -158,6 +165,34 @@ missing, the run stops instead of quietly building a thinner prompt.
 
 ---
 
+## The MCP server
+
+One source (your Markdown files in git), read live by whatever speaks MCP. Three tools:
+`list_memory`, `get_memory`, `search_memory`. Nothing can be written.
+
+**Allowlist, not blocklist:** only what `mcp-server/freigabe.json` names is visible.
+Everything else — including new files — is locked until you add it. Shipped default:
+`WORK_SKILLS.md` plus `knowledge-base/technical/` and `projects/`.
+
+```bash
+cd ~/Projekte/ai-knowledge-data          # your private copy
+python -m venv ~/.local/share/memory-mcp/venv
+~/.local/share/memory-mcp/venv/bin/pip install -r mcp-server/requirements.txt
+~/.local/share/memory-mcp/venv/bin/python mcp-server/test_server.py    # ends with "OK"
+
+# Claude Code
+claude mcp add --scope user memory-repo -- ~/.local/share/memory-mcp/venv/bin/python "$PWD/mcp-server/server.py"
+# Hermes
+hermes mcp add memory-repo --command ~/.local/share/memory-mcp/venv/bin/python --args "$PWD/mcp-server/server.py"
+```
+
+Then start a new session and ask: *"Search memory-repo for the tech stack I work with."*
+
+The allowlist only limits this server. A coding agent with file access can still open
+the files directly, and whatever it reads goes to that model's provider.
+
+---
+
 ## How the pipeline works
 
 ```text
@@ -174,8 +209,8 @@ exports/  →  extractors.py  →  normalize.py  →  deduplicate.py  →  injec
 | Build prompts | `scripts/injectors.py` | Puts `memory_files` first, then everything under `knowledge-base/`, and fits whole entries into each platform's limit. No sources at all → existing prompts stay untouched. |
 | Write | `scripts/storage.py` | Atomic writes, and only when the content actually changed. |
 
-Categories and their keywords live in `config.json` → `categories`. It's plain keyword
-matching, no model call — fast, and only ever as good as your keyword list. Mine is
+Categories and their keywords live in `config.json` → `categories`; the category with the
+most hits wins. It's plain keyword matching, no model call — fast, and only ever as good as your keyword list. Mine is
 mediocre and I keep meaning to fix it.
 
 ---
@@ -205,13 +240,17 @@ ai-knowledge-ecosystem/
 │   ├── pipeline.py          # entry point: python -m scripts.pipeline
 │   ├── extractors.py  normalize.py  deduplicate.py  injectors.py
 │   ├── storage.py           # atomic write-if-changed
-│   ├── ai-knowledge-sync.sh # pull, mirror auto-memories, commit + push (see below)
+│   ├── ai-knowledge-sync.sh # pull, mirror auto-memories, lint, commit + push (see below)
+│   ├── hermes_memory.py     # Hermes mirroring + the lint
+│   ├── install-hermes-sync.sh   # sets up units and dashboard plugin
 │   └── install-all-plugins.sh   # optional: install Claude Code plugins in one go
 │
 ├── tests/                   # python -m unittest discover -s tests
 │
-├── systemd/                 # memory-sync.service + .timer for ai-knowledge-sync.sh
+├── systemd/                 # timer, file watcher and services for the sync
 │
+├── mcp-server/              # read-only MCP server + allowlist (freigabe.json)
+├── hermes-plugin/           # optional Hermes dashboard tab "Memory"
 ├── claude-sync/             # carry settings + auto-memory to another machine
 │   ├── README.md
 │   ├── settings.example.json
@@ -237,23 +276,45 @@ only makes sense in the private copy.
 `claude-sync/` carries Claude Code settings and auto-memory over to other systems
 (including Windows, via `apply.ps1`). Details in `claude-sync/README.md`.
 
-To keep the private copy current without thinking about it, `scripts/ai-knowledge-sync.sh`
-pulls, mirrors every `~/.claude/projects/*/memory/` into `claude-memories/` (and Hermes
-memories into `hermes-memories/`, if present), then commits and pushes. Run it three times
-a day with the user units in `systemd/`:
+## The sync
+
+Keeps the private copy current without thinking about it: pull → mirror
+`~/.claude/projects/*/memory/` into `claude-memories/<host>/` (Hermes memories into
+`hermes-memories/<host>/`, if present) → lint → commit + push. It runs every 15 minutes
+and shortly after a change.
 
 ```bash
-ln -s "$PWD/scripts/ai-knowledge-sync.sh" ~/.local/bin/ai-knowledge-sync.sh
-cp systemd/memory-sync.* ~/.config/systemd/user/
-systemctl --user enable --now memory-sync.timer
+~/.local/bin/ai-knowledge-sync.sh --dry-run   # after installing: shows what it would do
+scripts/install-hermes-sync.sh                # links script and units, enables them
+python scripts/hermes_memory.py lint          # checks only
 ```
 
-The mirrors hold personal data — only ever let the script run in the private copy.
-`No local changes to push.` in `~/.local/share/ai-knowledge-sync.log` means healthy.
+The installer **enables automatic commit and push** right away, so run it only in your
+private copy — the mirrors hold personal data. To try the dry run first:
+`bash scripts/ai-knowledge-sync.sh --dry-run`.
+
+Paths assume the copy lives in `~/Projekte/ai-knowledge-data`. Elsewhere: set
+`AI_KNOWLEDGE_DATA_DIR` for the script and adjust `systemd/memory-sync.path`.
+`Keine Änderungen` ("no changes") in `~/.local/share/ai-knowledge-sync.log` means healthy.
+
+## Where this could go — open questions
+
+- **Writing back:** AIs drop new facts into an inbox with date, model and chat as source.
+  Who decides what becomes "true"?
+- **Contradictions:** can a model propose a diff that you only confirm — and how much
+  confirming will anyone really do?
+- **Vendor memory:** I know of no official way to read what ChatGPT or Claude's apps
+  remember on their own. Redirect them to your system, or harvest now and then?
+- **Remote access:** web apps need the server reachable from outside. What login is good
+  enough for a file that describes your life?
+- **Measuring it:** ten questions about yourself, asked to every AI, before and after.
+
+Ideas welcome. Code comments and tool messages are in German.
 
 ## Requirements
 
 - Python 3.10+
+- `git`, `rsync`, systemd for the sync; `mcp` (see `mcp-server/requirements.txt`) for the server
 - `pip install -r requirements.txt`
 - Optional: [Claude Code](https://claude.com/claude-code) for the memory modules
 

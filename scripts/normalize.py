@@ -12,11 +12,14 @@ def load_config(config_path='config.json'):
 
 
 def categorize(content, categories):
+    # Most whole-word keyword hits wins; ties go to the category listed first in config.
+    best, best_hits = 'general', 0
     for category, keywords in categories.items():
-        if any(re.search(r'(?<!\w)' + re.escape(kw) + r'(?!\w)', content, re.I)
-               for kw in keywords if kw):
-            return category
-    return 'general'
+        hits = sum(len(re.findall(r'\b' + re.escape(kw) + r'\b', content, re.I))
+                   for kw in keywords if kw)
+        if hits > best_hits:
+            best, best_hits = category, hits
+    return best
 
 
 def to_markdown(entry):

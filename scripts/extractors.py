@@ -7,6 +7,25 @@ import json
 from pathlib import Path
 
 
+def _text(value) -> str:
+    """Macht aus einem JSON-Feld einen sicheren String.
+
+    str -> getrimmt; Liste -> Texte der Elemente mit "\\n" verbunden
+    (Element str oder dict mit str-Feld "text"); alles andere -> "".
+    """
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, list):
+        parts = []
+        for element in value:
+            if isinstance(element, str):
+                parts.append(element)
+            elif isinstance(element, dict) and isinstance(element.get("text"), str):
+                parts.append(element["text"])
+        return "\n".join(parts).strip()
+    return ""
+
+
 def extract_claude(export_path: str) -> list[dict]:
     """
     Verarbeitet Claude-Datenexport (JSON).
@@ -27,18 +46,18 @@ def extract_claude(export_path: str) -> list[dict]:
         items.append({
             "source": "claude",
             "type": "memory",
-            "content": mem.get("content", "").strip(),
+            "content": _text(mem.get("content")),
             "created": mem.get("created_at", ""),
         })
 
     # Conversation-Highlights (nur Nachrichten, keine System-Prompts)
     for convo in data.get("conversations", []):
         for msg in convo.get("messages", []):
-            if msg.get("role") == "assistant" and len(msg.get("content", "")) > 100:
+            if msg.get("role") == "assistant" and len(_text(msg.get("content"))) > 100:
                 items.append({
                     "source": "claude",
                     "type": "conversation_highlight",
-                    "content": msg["content"].strip(),
+                    "content": _text(msg.get("content")),
                     "created": convo.get("created_at", ""),
                 })
 
@@ -64,12 +83,12 @@ def extract_chatgpt(export_path: str) -> list[dict]:
     # Memories (Liste von Objekten mit "memory"-Feld)
     memory_list = data if isinstance(data, list) else data.get("memories", [])
     for mem in memory_list:
-        content = mem.get("memory") or mem.get("content") or ""
-        if content.strip():
+        content = _text(mem.get("memory") or mem.get("content"))
+        if content:
             items.append({
                 "source": "chatgpt",
                 "type": "memory",
-                "content": content.strip(),
+                "content": content,
                 "created": mem.get("created_at", ""),
             })
 
@@ -87,7 +106,11 @@ def extract_gemini(export_path: str) -> list[dict]:
         print(f"  ⚠️  Gemini-Export nicht gefunden: {export_path}")
         return []
 
-    from bs4 import BeautifulSoup
+    try:
+        from bs4 import BeautifulSoup
+    except ImportError:
+        print("  Gemini: beautifulsoup4 fehlt – Export übersprungen (pip install -r requirements.txt)")
+        return []
 
     with open(path, encoding="utf-8") as f:
         soup = BeautifulSoup(f, "html.parser")
@@ -124,12 +147,12 @@ def extract_mistral(export_path: str) -> list[dict]:
 
     memory_list = data if isinstance(data, list) else data.get("memories", data.get("conversations", []))
     for mem in memory_list:
-        content = mem.get("content") or mem.get("memory") or ""
-        if content.strip():
+        content = _text(mem.get("content") or mem.get("memory"))
+        if content:
             items.append({
                 "source": "mistral",
                 "type": "memory",
-                "content": content.strip(),
+                "content": content,
                 "created": mem.get("created_at", ""),
             })
 
@@ -154,12 +177,12 @@ def extract_copilot(export_path: str) -> list[dict]:
 
     memory_list = data if isinstance(data, list) else data.get("memories", data.get("conversations", []))
     for mem in memory_list:
-        content = mem.get("content") or mem.get("memory") or mem.get("text") or ""
-        if content.strip():
+        content = _text(mem.get("content") or mem.get("memory") or mem.get("text"))
+        if content:
             items.append({
                 "source": "copilot",
                 "type": "memory",
-                "content": content.strip(),
+                "content": content,
                 "created": mem.get("created_at", mem.get("timestamp", "")),
             })
 
@@ -177,7 +200,7 @@ def extract_manual(manual_dir: str = "exports/manual") -> list[dict]:
         return []
 
     items = []
-    for md_file in path.glob("*.md"):
+    for md_file in sorted(path.glob("*.md")):
         content = md_file.read_text(encoding="utf-8").strip()
         if content:
             items.append({

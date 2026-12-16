@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -9,7 +11,7 @@ from scripts.deduplicate import deduplicate
 from scripts.injectors import _save_prompt, generate_all_prompts
 from scripts.pipeline import run
 from scripts.storage import write_if_changed
-from scripts.extractors import extract_manual
+from scripts.extractors import _text, extract_claude, extract_chatgpt, extract_manual
 
 
 class RegressionTests(unittest.TestCase):
@@ -132,6 +134,70 @@ class RegressionTests(unittest.TestCase):
             result = (root / 'out/chatgpt_custom_gpt.md').read_text()
             self.assertIn('Mein stabiler Kernkontext.', result)
             self.assertIn('Ein importierter Testfakt.', result)
+
+    def test_text_handles_str_none_lists_and_numbers(self):
+        self.assertEqual(_text('  Hallo  '), 'Hallo')
+        self.assertEqual(_text(None), '')
+        self.assertEqual(_text(42), '')
+        self.assertEqual(_text({'text': 'x'}), '')
+        self.assertEqual(_text(['Erster', {'text': 'Zweiter'}, {'x': 1}, 7]), 'Erster\nZweiter')
+
+    def test_extractors_survive_null_and_list_content(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            claude = root / 'claude.json'
+            claude.write_text(json.dumps({
+                'memories': [{'content': None}, {'content': 'Ein gültiger Claude-Fakt.'}],
+                'conversations': [{'created_at': 'x', 'messages': [
+                    {'role': 'assistant', 'content': [{'type': 'text', 'text': 'A' * 120}]},
+                    {'role': 'assistant', 'content': None},
+                ]}],
+            }), encoding='utf-8')
+            chatgpt = root / 'chatgpt.json'
+            chatgpt.write_text(json.dumps([{'memory': None, 'content': ['Listen-Fakt mit genug Text.']}]), encoding='utf-8')
+            with contextlib.redirect_stdout(io.StringIO()):
+                claude_items = extract_claude(str(claude))
+                chatgpt_items = extract_chatgpt(str(chatgpt))
+        self.assertEqual([i['content'] for i in claude_items if i['type'] == 'memory'], ['', 'Ein gültiger Claude-Fakt.'])
+        self.assertEqual([i['content'] for i in claude_items if i['type'] == 'conversation_highlight'], ['A' * 120])
+        self.assertEqual([i['content'] for i in chatgpt_items], ['Listen-Fakt mit genug Text.'])
+
+    def test_categorize_prefers_most_whole_word_hits(self):
+        categories = {'business': ['projekt'], 'technical': ['code', 'api', 'python']}
+        self.assertEqual(categorize('code code api projekt', categories), 'technical')
+        self.assertEqual(categorize('code projekt', {'business': ['projekt'], 'technical': ['code']}), 'business')
+        self.assertEqual(categorize('Der Start ist da', {'creative': ['art']}), 'general')
+
+    def test_excluded_section_is_left_out_and_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            kb = root / 'kb'; kb.mkdir()
+            (kb / 'secret.md').write_text('Mein Passwort lautet geheim.', encoding='utf-8')
+            (kb / 'normal.md').write_text('Normaler Wissenseintrag.', encoding='utf-8')
+            core = root / 'core.md'
+            core.write_text('Kernkontext ohne Sperrbegriff.', encoding='utf-8')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                generate_all_prompts(str(kb), str(root / 'prompts'), {'memory_files': [str(core)], 'exclude_keywords': ['Passwort']})
+            prompt = (root / 'prompts' / 'chatgpt_custom_gpt.md').read_text(encoding='utf-8')
+            self.assertNotIn('Passwort', prompt)
+            self.assertIn('Normaler Wissenseintrag.', prompt)
+            self.assertIn('Ausgelassen (Sperrbegriff): ', out.getvalue())
+            self.assertIn('secret.md', out.getvalue())
+            self.assertNotIn('Passwort', out.getvalue())
+
+    def test_excluded_memory_file_warns_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            core = root / 'core.md'
+            core.write_text('Mein Passwort steht hier.', encoding='utf-8')
+            kb = root / 'kb'; kb.mkdir()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                generate_all_prompts(str(kb), str(root / 'prompts'), {'memory_files': [str(core)], 'exclude_keywords': ['Passwort']})
+            self.assertEqual(out.getvalue().count('WARNUNG: Memory-Datei'), 1)
+            self.assertIn('komplett ausgelassen', out.getvalue())
+            self.assertNotIn('Passwort', out.getvalue())
 
 
 if __name__ == '__main__':

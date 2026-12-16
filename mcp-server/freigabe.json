@@ -1,0 +1,7 @@
+{
+  "freigegeben": [
+    "memory/WORK_SKILLS.md",
+    "knowledge-base/technical/**/*.md",
+    "knowledge-base/projects/**/*.md"
+  ]
+}
