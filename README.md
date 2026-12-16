@@ -76,7 +76,7 @@ one history.
 | Pipeline (exports → prompts) | works, but the categorising is dumb keyword matching |
 | Deduplication | exact matches only, no model behind it |
 | Hermes dashboard tab | optional plugin, not covered by the tests |
-| AIs writing back through MCP | new: into an inbox only, protocol test only; reviewing it is still manual |
+| AIs writing back through MCP | new: into an inbox only; you review it with `scripts/inbox.py` |
 | Web apps (claude.ai, ChatGPT, Gemini …) | still the generated prompts; the MCP server can't reach them yet |
 
 Still unsolved: contradictions. If an old chat says one thing and a newer one says the
@@ -202,7 +202,8 @@ One source (your Markdown files in git), read live by whatever speaks MCP. Four 
 
 **Writing goes into `inbox/` only:** one fact per file, with date and source (self-reported
 by the AI). Entries are not readable through the server and don't reach any prompt until
-you move them into your memory files yourself. Obvious credentials are rejected. The sync
+you accept them. `python scripts/inbox.py` walks through them: accept into a file, discard
+or keep for later, with similar existing lines shown next to each entry. Obvious credentials are rejected. The sync
 commits the inbox to your private copy.
 
 **Allowlist, not blocklist:** only what `mcp-server/freigabe.json` names is visible.
